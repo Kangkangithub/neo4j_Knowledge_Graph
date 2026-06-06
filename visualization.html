@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neo4j D3.js Visualization</title>
+    <style>
+       .node {
+            fill: #ccc;
+            stroke: #fff;
+            stroke-width: 2px;
+        }
+
+       .link {
+            stroke: #777;
+            stroke-width: 2px;
+        }
+    </style>
+</head>
+
+<body>
+    <svg id="graph"></svg>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script>
+        // 示例数据处理（假设从外部获取的数据是包含source、target、type的数组）
+        const yourData = [
+            {'source': '天鲨Skyshark子母炸弹', 'target': '意大利', 'type': '产国'},
+            {'source': '意大利飞机公司', 'target': '意大利', 'type': '属于'},
+            {'source': '意大利飞机公司', 'target': '天鲨Skyshark子母炸弹', 'type': '生产研发'},
+            {'source': '威尔哥Virgo减速炸弹', 'target': '瑞典', 'type': '产国'},
+            {'source': 'FFV军械公司', 'target': '瑞典', 'type': '属于'},
+            {'source': 'FFV军械公司', 'target': '威尔哥Virgo减速炸弹', 'type': '生产研发'},
+            // 此处省略大量重复数据，实际使用时应完整添加
+            {'source': 'W70 - 3中子战斗部', 'target': '美国', 'type': '产国'}
+        ];
+
+        // 提前声明 data 对象
+        const data = {
+            nodes: [],
+            links: []
+        };
+
+        const nodesSet = new Set();
+        yourData.forEach(item => {
+            nodesSet.add(item.source);
+            nodesSet.add(item.target);
+            data.links.push({
+                source: item.source,
+                target: item.target,
+                type: item.type
+            });
+        });
+        data.nodes = Array.from(nodesSet).map(node => ({ id: node }));
+
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+
+        const svg = d3.select("#graph")
+           .attr("width", width)
+           .attr("height", height);
+
+        const simulation = d3.forceSimulation(data.nodes)
+           .force("link", d3.forceLink(data.links).id(d => d.id))
+           .force("charge", d3.forceManyBody())
+           .force("center", d3.forceCenter(width / 2, height / 2));
+
+        const link = svg.append("g")
+           .attr("class", "links")
+           .selectAll("line")
+           .data(data.links)
+           .enter().append("line")
+           .attr("class", "link");
+
+        const node = svg.append("g")
+           .attr("class", "nodes")
+           .selectAll("circle")
+           .data(data.nodes)
+           .enter().append("circle")
+           .attr("class", "node")
+           .attr("r", 5);
+
+        simulation.on("tick", () => {
+            link
+               .attr("x1", d => d.source.x)
+               .attr("y1", d => d.source.y)
+               .attr("x2", d => d.target.x)
+               .attr("y2", d => d.target.y);
+
+            node
+               .attr("cx", d => d.x)
+               .attr("cy", d => d.y);
+        });
+    </script>
+</body>
+
+</html>    
